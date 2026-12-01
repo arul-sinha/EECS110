@@ -39,6 +39,47 @@ const int SPEAKER_PIN = 5;
 const int NONE = 0;   // what readButtons() can say: nothing was pressed,
 const int NEXT = 1;   // the next button was pressed,
 const int PLAY = 2;   // or the play button was pressed
+const int CUSTOM_MAX = 100;   // how many rows a song sent over USB may have
+Note customSong[CUSTOM_MAX];
+int customCount = 0;          // how many of those rows are actually filled in
+
+// Turns a note name sent over USB ("C4", "F#4", "Bb3", "REST") into the note
+// numbers used in song.h. Anything it cannot read comes back as REST.
+int getPitch(const char* name) {
+  if (name == NULL) {
+    return REST;
+  }
+  if (strcmp(name, "REST") == 0 || strcmp(name, "R") == 0) {
+    return REST;
+  }
+
+  int pitch;
+  switch (name[0]) {
+    case 'C': pitch = NOTE_C4; break;
+    case 'D': pitch = NOTE_D4; break;
+    case 'E': pitch = NOTE_E4; break;
+    case 'F': pitch = NOTE_F4; break;
+    case 'G': pitch = NOTE_G4; break;
+    case 'A': pitch = NOTE_A4; break;
+    case 'B': pitch = NOTE_B4; break;
+    default:  return REST;
+  }
+
+  // NOTE_C4 is octave 4, so shift by whole octaves from there.
+  int i = 1;
+  if (name[i] == '#') {
+    pitch = pitch + 1;
+    i++;
+  } else if (name[i] == 'b') {
+    pitch = pitch - 1;
+    i++;
+  }
+  if (name[i] < '0' || name[i] > '9') {
+    return REST;
+  }
+  pitch = pitch + (name[i] - '4') * 12;
+  return pitch;
+}
 
 const int VERSIONS = 6;
 const char* VERSION_NAME[VERSIONS] = { "as written", "octave up", "twice as fast", "octave up, edited", "octave down", "octave down, edited" };
@@ -63,7 +104,9 @@ void setup() {
   pinMode(SPEAKER_PIN, OUTPUT);
   setupButtons();
   showEverything(choice / VERSIONS, choice % VERSIONS);
+  Serial.setRxBufferSize(1024);   // room for a whole song line, even while it plays
   Serial.begin(9600);
+  Serial.println("Send a song as note/length pairs, e.g.: C4 2 D4 2 E4 4 REST 2");
 }
 
 void loop() {
@@ -104,11 +147,42 @@ void loop() {
     showEverything(s, v);
   }
   if (Serial.available()) {
-    String song = Serial.readStringUntil('\n');
-    noteCount = 0;
+    String line = Serial.readStringUntil('\n');
+    char buf[768];                       // ~100 notes of "C#4 2 "
+    line.toCharArray(buf, sizeof buf);
 
-    for (char* p = strtok((char*)song.c_str(), " \r"); p; p = strtok(NULL, " \r")) {
-      customSong[noteCount++] = { getPitch(p), atoi(strtok(NULL, " \r")) };
+    int n = 0;
+    char* noteToken = strtok(buf, " \t\r");
+    while (noteToken != NULL && n < CUSTOM_MAX) {
+      char* durationToken = strtok(NULL, " \t\r");
+      if (durationToken == NULL) {
+        break;                           // a note with no length; stop here
+      }
+      int eighths = atoi(durationToken);
+      if (eighths > 0) {
+        customSong[n].pitch = getPitch(noteToken);
+        customSong[n].eighths = eighths;
+        n++;
+      }
+      noteToken = strtok(NULL, " \t\r");
+    }
+
+    if (n > 0) {
+      customCount = n;
+      SONGS[1] = customSong;             // slot 1 now plays the song you sent
+      SONG_LENGTH[1] = customCount;
+      SONG_NAME[1] = (char*)"Custom";
+      SONG_DEFS[1].name = SONG_NAME[1];
+      SONG_DEFS[1].notes = customSong;
+      SONG_DEFS[1].length = customCount;
+
+      Serial.print("Loaded ");
+      Serial.print(customCount);
+      Serial.println(" notes. Press D1 to reach it, D2 to play.");
+      choice = 1 * VERSIONS;             // jump to the custom song, "as written"
+      showEverything(1, 0);
+    } else {
+      Serial.println("No notes read; song unchanged.");
     }
   }
 }
