@@ -34,6 +34,7 @@
   #define TFT_I2C_POWER 21
 #endif
 
+const int TEMPO_PIN = A0;
 const int SPEAKER_PIN = 5;
 const int NONE = 0;   // what readButtons() can say: nothing was pressed,
 const int NEXT = 1;   // the next button was pressed,
@@ -46,6 +47,7 @@ Adafruit_ST7789 tft = Adafruit_ST7789(TFT_CS, TFT_DC, TFT_RST);
 int choice = 0;       // which song and version: song = choice / VERSIONS, version = choice % VERSIONS
 
 void setup() {
+  analogReadResolution(12);
 #ifdef TFT_I2C_POWER
   pinMode(TFT_I2C_POWER, OUTPUT);
   digitalWrite(TFT_I2C_POWER, HIGH);
@@ -79,24 +81,24 @@ void loop() {
   if (pressed == PLAY) {
     showEverything(s, v);
     if (v == 0) {
-      playSong(SONGS[s], SONG_LENGTH[s], asWritten);    // PIECE 3, with PIECE 4's rules
+      playSong(SONGS[s], SONG_LENGTH[s], asWritten, s, v);    // PIECE 3, with PIECE 4's rules
     }
     if (v == 1) {
-      playSong(SONGS[s], SONG_LENGTH[s], octaveUp);
+      playSong(SONGS[s], SONG_LENGTH[s], octaveUp, s, v);
     }
     if (v == 2) {
-      playSong(SONGS[s], SONG_LENGTH[s], twiceAsFast);
+      playSong(SONGS[s], SONG_LENGTH[s], twiceAsFast, s, v);
     }
     if (v == 3) {
       octaveUpEverywhere(SONGS[s], SONG_LENGTH[s]);      // PIECE 4: edits the song itself
-      playSong(SONGS[s], SONG_LENGTH[s], asWritten);
+      playSong(SONGS[s], SONG_LENGTH[s], asWritten, s, v);
     }
     if (v == 4) {
-      playSong(SONGS[s], SONG_LENGTH[s], octaveDown);
+      playSong(SONGS[s], SONG_LENGTH[s], octaveDown, s, v);
     }
     if (v == 5) {
       octaveDownEverywhere(SONGS[s], SONG_LENGTH[s]);      // PIECE 4: edits the song itself
-      playSong(SONGS[s], SONG_LENGTH[s], asWritten);
+      playSong(SONGS[s], SONG_LENGTH[s], asWritten, s, v);
     }
     showEverything(s, v);
   }

@@ -15,9 +15,10 @@
 
 const int GAP_MS = 30;
 
-void playSong(Note song[], int length, Change change) {
+void playSong(Note song[], int length, Change change, int s, int v ) {
   int i = 0;
   while (i < length){
+    showEverything(s, v);
     Note n = change(song[i]);
     float hz = noteToHz(n.pitch);
     tone(SPEAKER_PIN, (int)(hz + 0.5));

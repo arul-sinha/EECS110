@@ -33,7 +33,7 @@ void showPlaying(int s, int v) {
 } */
 
 
-// Catppuccin Mocha Theme Colors converted to RGB565
+// Catppuccin Mocha Theme Colors converted to RGB565 using a third party open source tool
 #define BASE       0x18E5  // #1E1E2E
 #define MAUVE      0xCD3E  // #CBA6F7
 #define LAVENDER   0xB5FF  // #B4BEFE
@@ -58,6 +58,8 @@ void showEverything(int s, int v) {
   tft.setTextColor(PEACH);
   tft.setCursor(6, 110);
   tft.print("D1 next  D2 play");
+  tft.drawRect(6, 90, 228, 12, PEACH);
+  tft.fillRect(8, 92, (readTempo() - 60) * 224 / 140, 8, PEACH);
 }
 
 // notes for self: y=88-102 is FREE. Ideally use (6,88) for label and a 10 segment bar from x=48 to x=228 
