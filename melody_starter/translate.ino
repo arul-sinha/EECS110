@@ -14,16 +14,20 @@
 //      An eighth note is half of that.
 //   3. Hand it off to your receiver: they say back what noteToHz(NOTE_C5) gives, and why.
 
-const int TEMPO = 120;   // quarter notes a minute
+// TEMPO is no longer a constant: the pot on TEMPO_PIN (A0) sets it, 60-200 BPM.
+
+int readTempo() {
+  return 60 + analogRead(TEMPO_PIN) * 140 / 4095;   // pot (0..4095) -> 60..200 BPM
+}
 
 float noteToHz(int pitch) {
   if (pitch == REST) {
     return 0.0;
-  }else {
+  } else {
     return 440.0 * pow(2.0, (pitch - 69) / 12.0);
   }
 }
 
 int eighthsToMs(int eighths) {
-  return 30000*eighths/TEMPO;
+  return 30000*eighths/readTempo();
 }
