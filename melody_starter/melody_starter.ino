@@ -61,6 +61,7 @@ void setup() {
   pinMode(SPEAKER_PIN, OUTPUT);
   setupButtons();
   showEverything(choice / VERSIONS, choice % VERSIONS);
+  Serial.begin(9600);
 }
 
 void loop() {
@@ -99,5 +100,13 @@ void loop() {
       playSong(SONGS[s], SONG_LENGTH[s], asWritten);
     }
     showEverything(s, v);
+  }
+  if (Serial.available()) {
+    String song = Serial.readStringUntil('\n');
+    noteCount = 0;
+
+    for (char* p = strtok((char*)song.c_str(), " \r"); p; p = strtok(NULL, " \r")) {
+      customSong[noteCount++] = { getPitch(p), atoi(strtok(NULL, " \r")) };
+    }
   }
 }
